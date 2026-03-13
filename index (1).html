@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>護符カード</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&family=DotGothic16&family=MPLUS+Rounded+1c:wght@300;400;500&family=Yuji+Syuku&family=Noto+Serif+JP:wght@200;300;400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0c;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .scene { perspective: 1400px; }
+
+  .card {
+    width: 300px;
+    height: 500px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+
+  .card.flipped { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  /* Dark gray background like image 1 */
+  .card-front {
+    background: linear-gradient(160deg, #1c1c20 0%, #141418 40%, #181820 70%, #101012 100%);
+  }
+
+  /* Light rays from top - image 2 inspired */
+  .light-rays {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  @keyframes ray-flicker {
+    0%, 100% { opacity: 0.06; }
+    50% { opacity: 0.12; }
+  }
+
+  .ray {
+    position: absolute;
+    top: -20px;
+    width: 2px;
+    height: 100%;
+    transform-origin: top center;
+    background: linear-gradient(180deg, rgba(212,175,55,0.5) 0%, transparent 60%);
+    animation: ray-flicker 6s ease-in-out infinite;
+  }
+  .ray:nth-child(1) { left: 38%; transform: rotate(-18deg); animation-delay: 0s; width: 80px; opacity: 0.08; }
+  .ray:nth-child(2) { left: 45%; transform: rotate(-8deg); animation-delay: 1s; width: 60px; opacity: 0.06; }
+  .ray:nth-child(3) { left: 50%; transform: rotate(2deg); animation-delay: 0.5s; width: 100px; opacity: 0.1; }
+  .ray:nth-child(4) { left: 58%; transform: rotate(12deg); animation-delay: 1.5s; width: 70px; opacity: 0.07; }
+  .ray:nth-child(5) { left: 65%; transform: rotate(22deg); animation-delay: 2s; width: 55px; opacity: 0.05; }
+
+  /* Subtle noise texture */
+  .noise {
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.3;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+
+  /* Vignette */
+  .vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.55) 100%);
+    pointer-events: none;
+  }
+
+  /* Main compass container */
+  .compass-wrap {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -54%);
+    width: 260px;
+    height: 260px;
+  }
+
+  .compass-svg { width: 260px; height: 260px; overflow: visible; }
+
+  /* Animations */
+  @keyframes outer-tick-rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes kanji-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes inner-reverse {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(-360deg); }
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: 0.7; }
+    50% { opacity: 1; }
+  }
+  @keyframes float-dot {
+    0%, 100% { transform: translateY(0px); opacity: 0.6; }
+    50% { transform: translateY(-4px); opacity: 1; }
+  }
+  @keyframes glow-pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 0.9; }
+  }
+
+  .kanji-ring { transform-origin: 130px 130px; animation: kanji-spin 38s linear infinite; }
+  .tick-ring { transform-origin: 130px 130px; animation: outer-tick-rotate 60s linear infinite; }
+  .mid-ring { transform-origin: 130px 130px; animation: inner-reverse 22s linear infinite; }
+  .needle-glow { animation: breathe 4s ease-in-out infinite; }
+  .core-dot { animation: glow-pulse 3s ease-in-out infinite; }
+
+  /* Floating decorative elements - image 1 style */
+  .deco-elements {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Text */
+  .front-bottom {
+    position: absolute;
+    bottom: 44px;
+    width: 100%;
+    text-align: center;
+    z-index: 10;
+  }
+
+  .main-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 11px;
+    font-weight: 400;
+    color: rgba(212,175,55,0.92);
+    letter-spacing: 0.18em;
+    text-shadow: 0 0 20px rgba(212,150,30,0.7), 0 0 40px rgba(212,150,30,0.3);
+    line-height: 1.9;
+  }
+
+  .main-title .kanji-line {
+    display: block;
+    font-family: 'MPLUS Rounded 1c', sans-serif;
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: 0.45em;
+    color: rgba(225,195,80,0.92);
+    text-shadow: 0 0 22px rgba(212,150,30,0.6), 0 0 8px rgba(212,150,30,0.3);
+    margin-bottom: 4px;
+  }
+
+  .title-rule {
+    width: 50px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212,175,55,0.5), transparent);
+    margin: 11px auto;
+  }
+
+  .sub-title {
+    font-family: 'Cinzel', serif;
+    font-size: 7.5px;
+    font-weight: 400;
+    color: rgba(212,175,55,0.28);
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+
+  .front-top {
+    position: absolute;
+    top: 38px;
+    width: 100%;
+    text-align: center;
+    z-index: 10;
+  }
+
+  .top-text {
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    font-weight: 400;
+    color: rgba(212,175,55,0.2);
+    letter-spacing: 0.45em;
+    text-transform: uppercase;
+  }
+
+  /* Border - gold like image 1's compass rim */
+  .border-outer {
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid rgba(212,175,55,0.45);
+    border-radius: 16px;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .border-inner {
+    position: absolute;
+    inset: 9px;
+    border: 1px solid rgba(212,175,55,0.1);
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .cm { position: absolute; width: 16px; height: 16px; z-index: 25; }
+  .cm::before, .cm::after { content: ''; position: absolute; background: rgba(212,175,55,0.65); }
+  .cm::before { width: 100%; height: 1px; top: 0; left: 0; }
+  .cm::after { width: 1px; height: 100%; top: 0; left: 0; }
+  .cm.tl { top: 17px; left: 17px; }
+  .cm.tr { top: 17px; right: 17px; transform: scaleX(-1); }
+  .cm.bl { bottom: 17px; left: 17px; transform: scaleY(-1); }
+  .cm.br { bottom: 17px; right: 17px; transform: scale(-1); }
+
+  .bd { position: absolute; width: 5px; height: 5px; background: rgba(212,175,55,0.5); transform: rotate(45deg); z-index: 25; }
+  .bd.top { top: -2.5px; left: 50%; margin-left: -2.5px; }
+  .bd.bot { bottom: -2.5px; left: 50%; margin-left: -2.5px; }
+  .bd.lft { left: -2.5px; top: 50%; margin-top: -2.5px; }
+  .bd.rgt { right: -2.5px; top: 50%; margin-top: -2.5px; }
+
+  /* BACK */
+  .card-back {
+    background: linear-gradient(155deg, #1d1d21 0%, #161618 50%, #191919 100%);
+    transform: rotateY(180deg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 28px;
+  }
+
+  .back-seal { margin-bottom: 14px; opacity: 0.32; position: relative; z-index: 2; }
+
+  .back-message {
+    font-family: 'MPLUS Rounded 1c', sans-serif;
+    font-size: 14px;
+    font-weight: 300;
+    color: rgba(225,215,190,0.82);
+    text-align: center;
+    line-height: 2.3;
+    letter-spacing: 0.08em;
+    margin-bottom: 18px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .back-rule {
+    width: 44px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212,175,55,0.45), transparent);
+    margin: 0 auto 14px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .back-closing {
+    font-family: 'MPLUS Rounded 1c', sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    color: rgba(212,175,55,0.92);
+    text-align: center;
+    letter-spacing: 0.15em;
+    line-height: 2.0;
+    text-shadow: 0 0 20px rgba(212,150,30,0.4), 0 0 6px rgba(212,150,30,0.2);
+    position: relative;
+    z-index: 2;
+  }
+
+  .back-latin {
+    display: block;
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    font-weight: 400;
+    color: rgba(212,175,55,0.3);
+    letter-spacing: 0.3em;
+    margin-top: 6px;
+  }
+
+  .hint {
+    color: rgba(212,175,55,0.18);
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 200;
+  }
+</style>
+</head>
+<body>
+
+<div class="scene">
+  <div class="card" id="card" onclick="this.classList.toggle('flipped')">
+
+    <div class="card-face card-front">
+      <div class="noise"></div>
+
+      <!-- Light rays -->
+      <div class="light-rays">
+        <div class="ray"></div>
+        <div class="ray"></div>
+        <div class="ray"></div>
+        <div class="ray"></div>
+        <div class="ray"></div>
+      </div>
+
+      <div class="vignette"></div>
+
+      <div class="front-top"><div class="top-text">Sigillum Custodia</div></div>
+
+      <!-- Floating decorative elements like image 1 -->
+      <svg class="deco-elements" viewBox="0 0 300 500" fill="none" style="position:absolute;inset:0;width:100%;height:100%;">
+        <defs>
+          <filter id="deco-glow">
+            <feGaussianBlur stdDeviation="2" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- Top ring like image 1's hanging loop -->
+        <circle cx="150" cy="38" r="14" stroke="rgba(212,175,55,0.45)" stroke-width="1.2" fill="none" filter="url(#deco-glow)"/>
+        <circle cx="150" cy="38" r="10" stroke="rgba(212,175,55,0.2)" stroke-width="0.6" fill="none"/>
+        <line x1="150" y1="52" x2="150" y2="62" stroke="rgba(212,175,55,0.35)" stroke-width="1"/>
+        <rect x="144" y="58" width="12" height="8" rx="2" fill="rgba(212,175,55,0.25)" stroke="rgba(212,175,55,0.4)" stroke-width="0.8"/>
+
+        <!-- Left geometric lines - image 1 style scattered elements -->
+        <g filter="url(#deco-glow)" opacity="0.55">
+          <!-- Left side vertical line with dots -->
+          <line x1="38" y1="160" x2="38" y2="340" stroke="rgba(212,175,55,0.3)" stroke-width="0.7"/>
+          <circle cx="38" cy="160" r="3" fill="rgba(212,175,55,0.6)"/>
+          <circle cx="38" cy="250" r="2" fill="rgba(212,175,55,0.4)"/>
+          <circle cx="38" cy="340" r="3" fill="rgba(212,175,55,0.6)"/>
+          <!-- Left horizontal -->
+          <line x1="20" y1="250" x2="80" y2="250" stroke="rgba(212,175,55,0.25)" stroke-width="0.7"/>
+          <!-- Left small diamond -->
+          <rect x="34" y="354" width="8" height="8" transform="rotate(45 38 358)" fill="none" stroke="rgba(212,175,55,0.5)" stroke-width="0.8"/>
+
+          <!-- Right side vertical line with dots -->
+          <line x1="262" y1="160" x2="262" y2="340" stroke="rgba(212,175,55,0.3)" stroke-width="0.7"/>
+          <circle cx="262" cy="160" r="3" fill="rgba(212,175,55,0.6)"/>
+          <circle cx="262" cy="250" r="2" fill="rgba(212,175,55,0.4)"/>
+          <circle cx="262" cy="340" r="3" fill="rgba(212,175,55,0.6)"/>
+          <!-- Right horizontal -->
+          <line x1="220" y1="250" x2="280" y2="250" stroke="rgba(212,175,55,0.25)" stroke-width="0.7"/>
+          <!-- Right small diamond -->
+          <rect x="258" y="354" width="8" height="8" transform="rotate(45 262 358)" fill="none" stroke="rgba(212,175,55,0.5)" stroke-width="0.8"/>
+        </g>
+
+        <!-- Bottom triangle point - like image 1 -->
+        <g filter="url(#deco-glow)" opacity="0.5">
+          <line x1="150" y1="420" x2="110" y2="450" stroke="rgba(212,175,55,0.3)" stroke-width="0.8"/>
+          <line x1="150" y1="420" x2="190" y2="450" stroke="rgba(212,175,55,0.3)" stroke-width="0.8"/>
+          <line x1="110" y1="450" x2="190" y2="450" stroke="rgba(212,175,55,0.2)" stroke-width="0.6"/>
+          <circle cx="150" cy="462" r="5" fill="rgba(212,175,55,0.5)" stroke="rgba(212,175,55,0.7)" stroke-width="0.8"/>
+          <line x1="80" y1="450" x2="108" y2="450" stroke="rgba(212,175,55,0.2)" stroke-width="0.6"/>
+          <line x1="192" y1="450" x2="220" y2="450" stroke="rgba(212,175,55,0.2)" stroke-width="0.6"/>
+          <circle cx="75" cy="450" r="2" fill="rgba(212,175,55,0.4)"/>
+          <circle cx="225" cy="450" r="2" fill="rgba(212,175,55,0.4)"/>
+        </g>
+
+        <!-- Scattered small dots like image 1's splatter -->
+        <g opacity="0.4">
+          <circle cx="55" cy="145" r="2" fill="rgba(212,175,55,0.7)"/>
+          <circle cx="62" cy="138" r="1.2" fill="rgba(212,175,55,0.5)"/>
+          <circle cx="48" cy="152" r="1" fill="rgba(212,175,55,0.4)"/>
+          <circle cx="245" cy="148" r="2" fill="rgba(212,175,55,0.7)"/>
+          <circle cx="238" cy="142" r="1.2" fill="rgba(212,175,55,0.5)"/>
+          <circle cx="252" cy="155" r="1" fill="rgba(212,175,55,0.4)"/>
+          <!-- Random scattered small marks -->
+          <circle cx="72" cy="320" r="1.5" fill="rgba(212,175,55,0.35)"/>
+          <circle cx="228" cy="310" r="1.5" fill="rgba(212,175,55,0.35)"/>
+          <line x1="60" y1="380" x2="70" y2="375" stroke="rgba(212,175,55,0.3)" stroke-width="0.7"/>
+          <line x1="230" y1="375" x2="240" y2="380" stroke="rgba(212,175,55,0.3)" stroke-width="0.7"/>
+        </g>
+
+        <!-- Cross lines extending from compass outward - image 1 style -->
+        <g opacity="0.2">
+          <line x1="20" y1="205" x2="70" y2="205" stroke="rgba(212,175,55,0.5)" stroke-width="0.6"/>
+          <line x1="230" y1="205" x2="280" y2="205" stroke="rgba(212,175,55,0.5)" stroke-width="0.6"/>
+          <line x1="20" y1="295" x2="70" y2="295" stroke="rgba(212,175,55,0.5)" stroke-width="0.6"/>
+          <line x1="230" y1="295" x2="280" y2="295" stroke="rgba(212,175,55,0.5)" stroke-width="0.6"/>
+        </g>
+      </svg>
+
+      <!-- Main compass -->
+      <div class="compass-wrap">
+        <svg class="compass-svg" viewBox="0 0 260 260" fill="none">
+          <defs>
+            <radialGradient id="rimGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FFE566" stop-opacity="0.1"/>
+              <stop offset="70%" stop-color="#D4AF37" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#8B6914" stop-opacity="0.8"/>
+            </radialGradient>
+            <radialGradient id="faceGrad" cx="50%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#2a2820" stop-opacity="1"/>
+              <stop offset="60%" stop-color="#1a1710" stop-opacity="1"/>
+              <stop offset="100%" stop-color="#0d0c08" stop-opacity="1"/>
+            </radialGradient>
+            <radialGradient id="coreG" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+              <stop offset="40%" stop-color="#FFE566" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#D4AF37" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="gl">
+              <feGaussianBlur stdDeviation="2.5" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="sgl">
+              <feGaussianBlur stdDeviation="6" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="kgl">
+              <feGaussianBlur stdDeviation="3" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="rim-glow">
+              <feGaussianBlur stdDeviation="4" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- Compass body - thick gold rim like image 1 -->
+          <!-- Outer glow ring -->
+          <circle cx="130" cy="130" r="115" fill="none" stroke="rgba(212,175,55,0.08)" stroke-width="8" filter="url(#rim-glow)"/>
+          <!-- Main rim - thick gold -->
+          <circle cx="130" cy="130" r="110" fill="rgba(10,9,5,0.5)" stroke="url(#rimGrad)" stroke-width="6"/>
+          <circle cx="130" cy="130" r="107" fill="none" stroke="rgba(212,175,55,0.5)" stroke-width="1"/>
+          <circle cx="130" cy="130" r="104" fill="none" stroke="rgba(180,145,35,0.2)" stroke-width="0.6"/>
+          <!-- Compass face -->
+          <circle cx="130" cy="130" r="100" fill="url(#faceGrad)"/>
+
+          <!-- KANJI RING -->
+          <g class="kanji-ring" filter="url(#kgl)">
+            <circle cx="130" cy="130" r="95" stroke="rgba(180,145,40,0.3)" stroke-width="1"/>
+            <circle cx="130" cy="130" r="88" stroke="rgba(160,130,35,0.12)" stroke-width="0.5"/>
+
+            <!-- Separator marks -->
+            <circle cx="130" cy="35" r="2.5" fill="rgba(212,175,55,0.65)"/>
+            <circle cx="197" cy="63" r="2.5" fill="rgba(180,145,40,0.5)"/>
+            <circle cx="225" cy="130" r="2.5" fill="rgba(180,145,40,0.5)"/>
+            <circle cx="197" cy="197" r="2.5" fill="rgba(180,145,40,0.5)"/>
+            <circle cx="130" cy="225" r="2.5" fill="rgba(180,145,40,0.5)"/>
+            <circle cx="63" cy="197" r="2.5" fill="rgba(180,145,40,0.5)"/>
+            <circle cx="35" cy="130" r="2.5" fill="rgba(180,145,40,0.5)"/>
+            <circle cx="63" cy="63" r="2.5" fill="rgba(180,145,40,0.5)"/>
+
+            <!-- 8 Kanji -->
+            <text x="130" y="43" text-anchor="middle" dominant-baseline="central"
+              font-family="'Noto Serif JP',serif" font-size="16" font-weight="700"
+              fill="rgba(255,230,80,1)">安</text>
+            <g transform="rotate(45,130,130)"><text x="130" y="43" text-anchor="middle" dominant-baseline="central"
+              font-family="'Noto Serif JP',serif" font-size="16" font-weight="700"
+              fill="rgba(200,165,50,0.85)">息</text></g>
+            <g transform="rotate(90,130,130)"><text x="130" y="43" text-anchor="middle" dominant-baseline="central"
+              font-family="'Noto Serif JP',serif" font-size="16" font-weight="700"
+              fill="rgba(200,165,50,0.85)">凪</text></g>
+            <g transform="rotate(135,130,130)"><text x="130" y="43" text-anchor="middle" dominant-baseline="central"
+              font-family="'Noto Serif JP',serif" font-size="16" font-weight="700"
+              fill="rgba(200,165,50,0.85)">余</text></g>
+            <g transform="rotate(180,130,130)"><text x="130" y="43" text-anchor="middle" dominant-baseline="central"
+              font-family="'Noto Serif JP',serif" font-size="16" font-weight="700"
+              fill="rgba(200,165,50,0.85)">護</text></g>
+            <g transform="rotate(225,130,130)"><text x="130" y="43" text-anchor="middle" dominant-baseline="central"
+              font-family="'Noto Serif JP',serif" font-size="16" font-weight="700"
+              fill="rgba(200,165,50,0.85)">再</text></g>
+            <g transform="rotate(270,130,130)"><text x="130" y="43" text-anchor="middle" dominant-baseline="central"
+              font-family="'Noto Serif JP',serif" font-size="16" font-weight="700"
+              fill="rgba(200,165,50,0.85)">静</text></g>
+            <g transform="rotate(315,130,130)"><text x="130" y="43" text-anchor="middle" dominant-baseline="central"
+              font-family="'Noto Serif JP',serif" font-size="16" font-weight="700"
+              fill="rgba(200,165,50,0.85)">間</text></g>
+          </g>
+
+          <!-- TICK MARKS RING - like compass degree markings in image 1/2 -->
+          <g class="tick-ring" opacity="0.5">
+            <circle cx="130" cy="130" r="78" stroke="rgba(180,145,40,0.2)" stroke-width="0.5"/>
+            <!-- 36 tick marks every 10 degrees -->
+            <g stroke="rgba(190,155,45,0.5)">
+              <g transform="rotate(0 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.5"/></g>
+              <g transform="rotate(10 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(20 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(30 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.2"/></g>
+              <g transform="rotate(40 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(50 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(60 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.5"/></g>
+              <g transform="rotate(70 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(80 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(90 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.5"/></g>
+              <g transform="rotate(100 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(110 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(120 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.2"/></g>
+              <g transform="rotate(130 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(140 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(150 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.5"/></g>
+              <g transform="rotate(160 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(170 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(180 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.5"/></g>
+              <g transform="rotate(190 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(200 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(210 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.2"/></g>
+              <g transform="rotate(220 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(230 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(240 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.5"/></g>
+              <g transform="rotate(250 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(260 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(270 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.5"/></g>
+              <g transform="rotate(280 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(290 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(300 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.2"/></g>
+              <g transform="rotate(310 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(320 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(330 130 130)"><line x1="130" y1="52" x2="130" y2="60" stroke-width="1.5"/></g>
+              <g transform="rotate(340 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+              <g transform="rotate(350 130 130)"><line x1="130" y1="52" x2="130" y2="57" stroke-width="0.8"/></g>
+            </g>
+          </g>
+
+          <!-- MIDDLE DECORATIVE RING -->
+          <g class="mid-ring" filter="url(#gl)">
+            <circle cx="130" cy="130" r="62" stroke="rgba(180,145,40,0.3)" stroke-width="1"/>
+            <g stroke="rgba(190,155,45,0.55)" stroke-width="1.5">
+              <line x1="130" y1="68" x2="130" y2="78"/>
+              <line x1="130" y1="182" x2="130" y2="192"/>
+              <line x1="68" y1="130" x2="78" y2="130"/>
+              <line x1="182" y1="130" x2="192" y2="130"/>
+            </g>
+            <g transform="rotate(45 130 130)" stroke="rgba(170,138,38,0.35)" stroke-width="1">
+              <line x1="130" y1="68" x2="130" y2="76"/>
+              <line x1="130" y1="184" x2="130" y2="192"/>
+              <line x1="68" y1="130" x2="76" y2="130"/>
+              <line x1="184" y1="130" x2="192" y2="130"/>
+            </g>
+          </g>
+
+          <!-- Inner circle -->
+          <circle cx="130" cy="130" r="48" stroke="rgba(180,145,40,0.5)" stroke-width="1.2" fill="rgba(8,7,3,0.8)" filter="url(#gl)"/>
+          <circle cx="130" cy="130" r="40" stroke="rgba(150,120,32,0.2)" stroke-width="0.5" fill="none"/>
+
+          <!-- COMPASS ROSE - 8 pointed star like image 1 -->
+          <g class="needle-glow" filter="url(#sgl)">
+            <!-- 8 points of compass star -->
+            <!-- N - bright gold -->
+            <path d="M130,82 L135,128 L130,126 L125,128 Z"
+              fill="rgba(255,235,100,0.95)" stroke="rgba(255,215,50,0.7)" stroke-width="0.5"/>
+            <path d="M130,82 L130,126 L125,128 Z" fill="rgba(140,110,15,0.7)"/>
+            <!-- S -->
+            <path d="M130,178 L135,132 L130,134 L125,132 Z"
+              fill="rgba(200,165,45,0.7)" stroke="rgba(180,145,35,0.5)" stroke-width="0.5"/>
+            <path d="M130,178 L130,134 L125,132 Z" fill="rgba(80,65,8,0.6)"/>
+            <!-- E -->
+            <path d="M178,130 L132,125 L134,130 L132,135 Z"
+              fill="rgba(200,165,45,0.7)" stroke="rgba(180,145,35,0.5)" stroke-width="0.5"/>
+            <path d="M178,130 L134,130 L132,135 Z" fill="rgba(80,65,8,0.6)"/>
+            <!-- W -->
+            <path d="M82,130 L128,125 L126,130 L128,135 Z"
+              fill="rgba(200,165,45,0.7)" stroke="rgba(180,145,35,0.5)" stroke-width="0.5"/>
+            <path d="M82,130 L126,130 L128,135 Z" fill="rgba(80,65,8,0.6)"/>
+
+            <!-- NE, NW, SE, SW - shorter points -->
+            <path d="M164,96 L132,128 L130,130 L128,132 L96,164 L128,132 L130,132 L132,130 Z"
+              fill="rgba(180,145,38,0.4)" stroke="rgba(180,145,38,0.3)" stroke-width="0.5"/>
+            <path d="M96,96 L128,128 L130,130 L132,132 L164,164 L132,132 L130,132 L128,130 Z"
+              fill="rgba(180,145,38,0.4)" stroke="rgba(180,145,38,0.3)" stroke-width="0.5"/>
+
+            <!-- Fleur-de-lis on north -->
+            <path d="M130,82 L127,88 L130,86 L133,88 Z"
+              fill="rgba(255,240,120,0.9)"/>
+            <circle cx="130" cy="80" r="2.5" fill="rgba(255,240,120,0.85)" stroke="rgba(255,220,60,0.6)" stroke-width="0.5"/>
+
+            <!-- Center boss -->
+            <circle cx="130" cy="130" r="12" fill="rgba(10,8,3,0.95)" stroke="rgba(190,155,45,0.7)" stroke-width="1.5"/>
+            <circle cx="130" cy="130" r="8" fill="rgba(8,6,2,0.95)" stroke="rgba(160,130,32,0.35)" stroke-width="0.8"/>
+            <!-- Decorative ring on boss -->
+            <circle cx="130" cy="130" r="5" stroke="rgba(180,145,40,0.4)" stroke-width="0.6" fill="none"/>
+          </g>
+
+          <!-- Core light -->
+          <g class="core-dot" filter="url(#sgl)">
+            <circle cx="130" cy="130" r="3.5" fill="rgba(255,240,150,0.9)"/>
+            <circle cx="130" cy="130" r="1.5" fill="rgba(255,255,255,0.98)"/>
+          </g>
+
+        </svg>
+      </div>
+
+      <div class="front-bottom">
+        <div class="main-title">
+          <span class="kanji-line">お疲れ様です</span>
+          Otsukaresama
+        </div>
+        <div class="title-rule"></div>
+        <div class="sub-title">Sigillum · Custodia · Renovatio</div>
+      </div>
+
+      <div class="border-outer"></div>
+      <div class="border-inner"></div>
+      <div class="bd top"></div><div class="bd bot"></div>
+      <div class="bd lft"></div><div class="bd rgt"></div>
+      <div class="cm tl"></div><div class="cm tr"></div>
+      <div class="cm bl"></div><div class="cm br"></div>
+    </div>
+
+    <!-- BACK -->
+    <div class="card-back card-face">
+      <div class="noise"></div>
+      <div class="vignette"></div>
+
+      <div class="border-outer"></div>
+      <div class="border-inner"></div>
+      <div class="bd top"></div><div class="bd bot"></div>
+      <div class="bd lft"></div><div class="bd rgt"></div>
+      <div class="cm tl"></div><div class="cm tr"></div>
+      <div class="cm bl"></div><div class="cm br"></div>
+
+      <svg class="back-seal" width="44" height="44" viewBox="0 0 44 44" fill="none">
+        <circle cx="22" cy="22" r="19" stroke="rgba(180,145,40,0.5)" stroke-width="1"/>
+        <line x1="22" y1="3" x2="22" y2="41" stroke="rgba(160,130,35,0.35)" stroke-width="0.8"/>
+        <line x1="3" y1="22" x2="41" y2="22" stroke="rgba(160,130,35,0.35)" stroke-width="0.8"/>
+        <path d="M22,7 L24,20 L22,19 L20,20 Z" fill="rgba(255,230,80,0.7)"/>
+        <path d="M22,37 L24,24 L22,25 L20,24 Z" fill="rgba(180,145,40,0.5)"/>
+        <circle cx="22" cy="22" r="4" stroke="rgba(180,145,40,0.4)" stroke-width="0.8" fill="none"/>
+        <circle cx="22" cy="22" r="1.5" fill="rgba(255,240,150,0.8)"/>
+      </svg>
+
+      <div class="back-message">
+        ここまで来たのは<br>
+        あなたが続けてきたから。<br>
+        <br>
+        誰かのためでも<br>
+        義務でもなく——<br>
+        <br>
+        今日は自分のために<br>
+        少しだけ、使っていい。
+      </div>
+
+      <div class="back-rule"></div>
+
+      <div class="back-closing">
+        あなたが選んだ判断で<br>大丈夫です。
+        <span class="back-latin">Tua via. Tua pax.</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="hint">— タップで裏面 —</div>
+
+</body>
+</html>
