@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>リセットカード</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=MPLUS+Rounded+1c:wght@300;400;500&family=Noto+Serif+JP:wght@300;400&display=swap');
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    font-family: 'MPLUS Rounded 1c', sans-serif;
+    background: #1a1a1a;
+    transition: background 0.8s ease;
+  }
+
+  .counter {
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 0.35em;
+    font-weight: 300;
+  }
+
+  .scene { perspective: 1200px; }
+
+  .card {
+    width: 300px;
+    height: 500px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+
+  .card.flipped { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 30px;
+    overflow: hidden;
+  }
+
+  /* 表面 */
+  .card-front {
+    box-shadow:
+      0 4px 8px rgba(0,0,0,0.2),
+      0 16px 40px rgba(0,0,0,0.3),
+      inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+
+  /* 表面の上下ライン */
+  .deco-top, .deco-bot {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 78%;
+  }
+  .deco-top { top: 26px; }
+  .deco-bot { bottom: 26px; }
+
+  .deco-line {
+    flex: 1;
+    height: 1px;
+    background: rgba(255,255,255,0.3);
+  }
+
+  .deco-mark {
+    font-size: 9px;
+    color: rgba(255,255,255,0.45);
+    letter-spacing: 0.25em;
+    white-space: nowrap;
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 300;
+  }
+
+  /* 表のテキスト */
+  .front-text {
+    text-align: center;
+    position: relative;
+    z-index: 2;
+  }
+
+  .front-greeting {
+    display: block;
+    font-size: 15px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.65);
+    letter-spacing: 0.4em;
+    margin-bottom: 24px;
+  }
+
+  .front-msg {
+    display: block;
+    font-size: 20px;
+    font-weight: 300;
+    color: rgba(255,255,255,0.95);
+    line-height: 2.2;
+    letter-spacing: 0.08em;
+    text-shadow: 0 1px 12px rgba(0,0,0,0.2);
+    word-break: keep-all;
+    overflow-wrap: normal;
+  }
+
+  /* 背景グラデーション（JSで切替） */
+  .card-front { transition: background 0.5s ease; }
+
+  .card-back {
+    transform: rotateY(180deg);
+    box-shadow:
+      0 4px 8px rgba(0,0,0,0.15),
+      0 16px 40px rgba(0,0,0,0.2),
+      inset 0 1px 0 rgba(255,255,255,0.2);
+    padding: 36px 28px;
+  }
+
+  .back-icon {
+    margin-bottom: 12px;
+    opacity: 0.85;
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 0 8px rgba(255,255,255,0.4));
+  }
+
+  .back-msg {
+    font-size: 18px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.95);
+    line-height: 2.1;
+    text-align: center;
+    letter-spacing: 0.08em;
+    text-shadow: 0 1px 12px rgba(0,0,0,0.15);
+    position: relative;
+    z-index: 2;
+    word-break: keep-all;
+    overflow-wrap: normal;
+  }
+
+  .back-rule {
+    width: 32px;
+    height: 1px;
+    background: rgba(255,255,255,0.3);
+    margin: 12px auto 0;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* 背景の光彩 */
+  .card-face::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    background: radial-gradient(ellipse at 40% 35%, rgba(255,255,255,0.12) 0%, transparent 65%);
+    pointer-events: none;
+  }
+
+  /* ナビゲーション */
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .nav-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.6);
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    backdrop-filter: blur(8px);
+  }
+
+  .nav-btn:hover {
+    background: rgba(255,255,255,0.18);
+    color: rgba(255,255,255,0.9);
+    transform: scale(1.08);
+  }
+
+  .nav-btn:disabled {
+    opacity: 0.2;
+    cursor: default;
+    transform: none;
+  }
+
+  .nav-dots {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 160px;
+  }
+
+  .nav-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+
+  .nav-dot.active {
+    background: rgba(255,255,255,0.8);
+    transform: scale(1.4);
+  }
+
+  .card-wrap {
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+</style>
+</head>
+<body>
+
+<div class="counter" id="counter">01 / 15</div>
+
+<div class="scene">
+  <div class="card-wrap" id="cardWrap">
+    <div class="card" id="card" onclick="flipCard()">
+
+      <div class="card-face card-front" id="frontFace">
+        <div class="deco-top">
+          <div class="deco-line"></div>
+          <div class="deco-mark">リセットカード</div>
+          <div class="deco-line"></div>
+        </div>
+        <div class="front-text">
+          <span class="front-greeting">お疲れ様です。</span>
+          <span class="front-msg" id="frontMsg"></span>
+        </div>
+        <div class="deco-bot">
+          <div class="deco-line"></div>
+          <div class="deco-mark">✦</div>
+          <div class="deco-line"></div>
+        </div>
+      </div>
+
+      <div class="card-face card-back" id="backFace">
+        <div class="deco-top">
+          <div class="deco-line"></div>
+          <div class="deco-mark">✦</div>
+          <div class="deco-line"></div>
+        </div>
+        <svg class="back-icon" id="backIcon" width="80" height="80" viewBox="0 0 32 32" fill="none"></svg>
+        <div class="back-msg" id="backMsg"></div>
+        <div class="back-rule"></div>
+        <div class="deco-bot">
+          <div class="deco-line"></div>
+          <div class="deco-mark">リセットカード</div>
+          <div class="deco-line"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="prevCard()">‹</button>
+  <div class="nav-dots" id="navDots"></div>
+  <button class="nav-btn" id="nextBtn" onclick="nextCard()">›</button>
+</div>
+
+<script>
+const cards = [
+  {
+    front: "今日も、誰かのために\n動いた一日でしたね。",
+    back:  "今夜くらい、\n食べたい物を食べましょう。\n自分を最優先にしていい夜です。",
+    frontBg: "linear-gradient(145deg, #c96b2a 0%, #d4845a 40%, #c45e2a 70%, #a84820 100%)",
+    backBg:  "linear-gradient(145deg, #b35c22 0%, #c47040 50%, #a84820 100%)",
+    bodyBg:  "#4a1e08", icon: "moon"
+  },
+  {
+    front: "甘いものを我慢した日が、\n何日あったでしょう。",
+    back:  "我慢してきた自分に、\n少し甘くしましょう。\n今日だけは、罪悪感から解放！",
+    frontBg: "linear-gradient(145deg, #c4607a 0%, #d4809a 40%, #bc5870 70%, #a84865 100%)",
+    backBg:  "linear-gradient(145deg, #b05568 0%, #c47088 50%, #a84865 100%)",
+    bodyBg:  "#3d1420", icon: "flower"
+  },
+  {
+    front: "いつ最後に\nぼーっとしましたか。",
+    back:  "何も生産しない時間も必要です。\n立ち止まる事が、\n次への準備になります。",
+    frontBg: "linear-gradient(145deg, #4a8fb5 0%, #6aaed0 40%, #4888ae 70%, #357098 100%)",
+    backBg:  "linear-gradient(145deg, #3d7ea0 0%, #5898be 50%, #357098 100%)",
+    bodyBg:  "#0e2d40", icon: "cloud"
+  },
+  {
+    front: "動物園、水族館、公園。\n最後に行ったのは\nいつですか。",
+    back:  "予定を入れましょう。\n自分だけの、\nのんびりした一日を。",
+    frontBg: "linear-gradient(145deg, #4a9060 0%, #6aaa78 40%, #459058 70%, #347848 100%)",
+    backBg:  "linear-gradient(145deg, #3d8050 0%, #5a9868 50%, #347848 100%)",
+    bodyBg:  "#0e2d18", icon: "leaf"
+  },
+  {
+    front: "深い眠りを\n最後に感じたのは\nいつですか。",
+    back:  "アイマスクと耳栓をして\n30分横になりましょう。\n今日のポイントはそれだけです。",
+    frontBg: "linear-gradient(145deg, #c47858 0%, #d89878 40%, #c07050 70%, #a85840 100%)",
+    backBg:  "linear-gradient(145deg, #b06848 0%, #c88868 50%, #a85840 100%)",
+    bodyBg:  "#3d1a0a", icon: "sun"
+  },
+  {
+    front: "今日、五感を喜ばせましょう。\n一つだけ選んでください。",
+    back:  "お風呂に入浴剤を入れる。\n昔の好きな音楽を3曲。\n大好物を1.5倍食べる。\nアロマはユーカリの香りで。",
+    smallBack: true,
+    frontBg: "linear-gradient(145deg, #8068b0 0%, #9888c8 40%, #7860a8 70%, #665098 100%)",
+    backBg:  "linear-gradient(145deg, #7058a0 0%, #8878b8 50%, #665098 100%)",
+    bodyBg:  "#20103a", icon: "sparkle"
+  },
+  {
+    front: "最後に自分のために\n花を買ったのは\nいつですか。",
+    back:  "小さな花束でいい。\n今日、自分の部屋に\n花を置きましょう。\n3000円、それだけの価値があります。",
+    smallBack: true,
+    frontBg: "linear-gradient(145deg, #b89030 0%, #caa850 40%, #b08828 70%, #907020 100%)",
+    backBg:  "linear-gradient(145deg, #a08020 0%, #b89840 50%, #907020 100%)",
+    bodyBg:  "#302008", icon: "coin"
+  },
+  {
+    front: "何もしない休日を\n最後に過ごしたのは\nいつですか。",
+    back:  "手帳を開いて\n何もしない日に\n丸をつけましょう。",
+    frontBg: "linear-gradient(145deg, #2a3878 0%, #384898 40%, #283070 70%, #1e2860 100%)",
+    backBg:  "linear-gradient(145deg, #222868 0%, #303888 50%, #1e2860 100%)",
+    bodyBg:  "#080e28", icon: "star"
+  },
+  {
+    front: "スマホを見る時間と\n空を見る時間、\nどちらが長いですか。",
+    back:  "今日はあなたが写真家。\nベストアングルを10枚撮って\n最高の1枚を待ち受けにしましょう。",
+    smallBack: true,
+    frontBg: "linear-gradient(145deg, #506878 0%, #688898 40%, #4a6070 70%, #385868 100%)",
+    backBg:  "linear-gradient(145deg, #405868 0%, #587888 50%, #385868 100%)",
+    bodyBg:  "#101e28", icon: "mist"
+  },
+  {
+    front: "言えなかった言葉が\nどこかに溜まって\nいませんか。",
+    back:  "お風呂で顔を水に沈めて\n言いたいことを叫びましょう。\n無理なら紙に書いて破り捨てる。",
+    smallBack: true,
+    frontBg: "linear-gradient(145deg, #906898 0%, #a888b0 40%, #886090 70%, #705880 100%)",
+    backBg:  "linear-gradient(145deg, #805888 0%, #9878a0 50%, #705880 100%)",
+    bodyBg:  "#28103a", icon: "pen"
+  },
+  {
+    front: "今日、窓の外を\nぼーっと眺める時間が\nありましたか。",
+    back:  "今夜、電気を消して\n窓の外を眺めましょう。\nまず5分、気づいたら30分。",
+    frontBg: "linear-gradient(145deg, #4a3878 0%, #6a5898 40%, #443070 70%, #342860 100%)",
+    backBg:  "linear-gradient(145deg, #3a2868 0%, #584888 50%, #342860 100%)",
+    bodyBg:  "#100a2a", icon: "dusk"
+  },
+  {
+    front: "我慢の積み重ねが、\n今のあなたを\n作っています。",
+    back:  "欲しいもの、やりたいことを\nノートに書き出しましょう。\n買わなくていい、叶えなくていい。\n書くだけで脳が喜びます。",
+    smallBack: true,
+    frontBg: "linear-gradient(145deg, #a04860 0%, #b86878 40%, #984058 70%, #803050 100%)",
+    backBg:  "linear-gradient(145deg, #903848 0%, #a85868 50%, #803050 100%)",
+    bodyBg:  "#300a18", icon: "heart"
+  },
+  {
+    front: "自分の身体への投資を\n後回しにして\nいませんか。",
+    back:  "マッサージ、美容院。\n自分の身体に使うお金は\n贅沢ではありません。\n今日、予約を入れましょう。",
+    smallBack: true,
+    frontBg: "linear-gradient(145deg, #2a8888 0%, #489898 40%, #288080 70%, #1e7070 100%)",
+    backBg:  "linear-gradient(145deg, #207878 0%, #388888 50%, #1e7070 100%)",
+    bodyBg:  "#082828", icon: "water"
+  },
+  {
+    front: "一人になれる場所、\n最後に行ったのは\nいつですか。",
+    back:  "喫茶店でコーヒーを一杯。\nスマホを置いて\n人間観察を楽しみましょう。\n立派な知的活動です。",
+    smallBack: true,
+    frontBg: "linear-gradient(145deg, #2a5840 0%, #407858 40%, #285038 70%, #1e4030 100%)",
+    backBg:  "linear-gradient(145deg, #205030 0%, #386848 50%, #1e4030 100%)",
+    bodyBg:  "#081810", icon: "forest"
+  },
+  {
+    front: "今日も崩れなかった。\nそれだけで十分です。",
+    back:  "ここが出発点です。\n崩れなかった今日が\n新しいあなたの原点。",
+    frontBg: "linear-gradient(145deg, #b87830 0%, #d09850 40%, #b07028 70%, #906020 100%)",
+    backBg:  "linear-gradient(145deg, #a06820 0%, #c08840 50%, #906020 100%)",
+    bodyBg:  "#301808", icon: "dawn"
+  }
+];
+
+// アイコンSVGパス定義
+const icons = {
+  moon:    `<path d="M20 16a8 8 0 01-8-8 8 8 0 000 16 8 8 0 008-8z" fill="rgba(255,255,255,0.7)"/>`,
+  flower:  `<circle cx="16" cy="16" r="4" fill="rgba(255,255,255,0.7)"/><circle cx="16" cy="7" r="3.5" fill="rgba(255,255,255,0.5)"/><circle cx="16" cy="25" r="3.5" fill="rgba(255,255,255,0.5)"/><circle cx="7" cy="16" r="3.5" fill="rgba(255,255,255,0.5)"/><circle cx="25" cy="16" r="3.5" fill="rgba(255,255,255,0.5)"/>`,
+  cloud:   `<ellipse cx="16" cy="18" rx="10" ry="6" fill="rgba(255,255,255,0.65)"/><circle cx="12" cy="16" r="5" fill="rgba(255,255,255,0.65)"/><circle cx="19" cy="15" r="6" fill="rgba(255,255,255,0.65)"/>`,
+  leaf:    `<path d="M16 4C16 4 6 9 6 18c0 5 4 9 10 9s10-4 10-9c0-9-10-14-10-14z" fill="rgba(255,255,255,0.65)"/><line x1="16" y1="7" x2="16" y2="26" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>`,
+  sun:     `<circle cx="16" cy="16" r="6" fill="rgba(255,255,255,0.75)"/><line x1="16" y1="4" x2="16" y2="8" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round"/><line x1="16" y1="24" x2="16" y2="28" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round"/><line x1="4" y1="16" x2="8" y2="16" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round"/><line x1="24" y1="16" x2="28" y2="16" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round"/>`,
+  sparkle: `<path d="M16 4l2 8h8l-6 5 2 8-6-5-6 5 2-8-6-5h8z" fill="rgba(255,255,255,0.7)"/>`,
+  coin:    `<circle cx="16" cy="16" r="11" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" fill="none"/><circle cx="16" cy="16" r="8" stroke="rgba(255,255,255,0.4)" stroke-width="1" fill="none"/>`,
+  star:    `<path d="M16 4l2.5 8h8.5l-7 5 2.5 8-7-5-7 5 2.5-8-7-5h8.5z" fill="rgba(255,255,255,0.65)"/>`,
+  mist:    `<line x1="6" y1="12" x2="26" y2="12" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="17" x2="24" y2="17" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round"/><line x1="10" y1="22" x2="22" y2="22" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" stroke-linecap="round"/>`,
+  pen:     `<rect x="13" y="4" width="6" height="18" rx="3" fill="rgba(255,255,255,0.65)" transform="rotate(15 16 16)"/><path d="M14 24l-2 4 4-2z" fill="rgba(255,255,255,0.65)" transform="rotate(15 16 16)"/>`,
+  dusk:    `<path d="M4 22 Q16 6 28 22" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" fill="none"/><line x1="16" y1="8" x2="16" y2="4" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="14" x2="5" y2="11" stroke="rgba(255,255,255,0.4)" stroke-width="1.2" stroke-linecap="round"/><line x1="24" y1="14" x2="27" y2="11" stroke="rgba(255,255,255,0.4)" stroke-width="1.2" stroke-linecap="round"/>`,
+  heart:   `<path d="M16 26s-10-7-10-14a6 6 0 0110-4 6 6 0 0110 4c0 7-10 14-10 14z" fill="rgba(255,255,255,0.65)"/>`,
+  water:   `<path d="M16 4 C10 10 6 14 6 18a10 10 0 0020 0c0-4-4-8-10-14z" fill="rgba(255,255,255,0.65)"/>`,
+  forest:  `<path d="M16 4l8 12h-5v8h-6v-8h-5z" fill="rgba(255,255,255,0.65)"/><path d="M16 8l6 9h-4v7h-4v-7h-4z" fill="rgba(255,255,255,0.5)"/>`,
+  dawn:    `<path d="M4 20h24" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><path d="M16 18 Q16 8 16 8" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" stroke-linecap="round"/><path d="M8 20 Q12 12 16 18" stroke="rgba(255,255,255,0.5)" stroke-width="1.2" fill="none"/><path d="M24 20 Q20 12 16 18" stroke="rgba(255,255,255,0.5)" stroke-width="1.2" fill="none"/><line x1="16" y1="4" x2="16" y2="7" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round"/><line x1="6" y1="10" x2="8" y2="12" stroke="rgba(255,255,255,0.4)" stroke-width="1.2" stroke-linecap="round"/><line x1="26" y1="10" x2="24" y2="12" stroke="rgba(255,255,255,0.4)" stroke-width="1.2" stroke-linecap="round"/>`
+};
+
+let current = 0;
+let isFlipped = false;
+
+function renderCard() {
+  const c = cards[current];
+
+  document.getElementById('frontMsg').innerHTML = c.front.replace(/\n/g,'<br>');
+  document.getElementById('backMsg').innerHTML  = c.back.replace(/\n/g,'<br>');
+  document.getElementById('backMsg').style.fontSize = c.smallBack ? '15px' : '18px';
+  document.getElementById('backMsg').style.lineHeight = c.smallBack ? '2.0' : '2.1';
+  document.getElementById('counter').textContent =
+    String(current+1).padStart(2,'0') + ' / ' + String(cards.length).padStart(2,'0');
+
+  document.getElementById('frontFace').style.background = c.frontBg;
+  document.getElementById('backFace').style.background  = c.backBg;
+  document.body.style.background = c.bodyBg;
+
+  // アイコン
+  document.getElementById('backIcon').innerHTML = icons[c.icon] || '';
+
+  // カードリセット
+  const card = document.getElementById('card');
+  card.classList.remove('flipped');
+  isFlipped = false;
+
+  // ドット
+  document.querySelectorAll('.nav-dot').forEach((d,i) => {
+    d.classList.toggle('active', i === current);
+  });
+
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === cards.length - 1;
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('card').classList.toggle('flipped', isFlipped);
+}
+
+function prevCard() {
+  if (current > 0) { current--; animateCard(renderCard); }
+}
+
+function nextCard() {
+  if (current < cards.length - 1) { current++; animateCard(renderCard); }
+}
+
+function animateCard(cb) {
+  const wrap = document.getElementById('cardWrap');
+  wrap.style.opacity = '0';
+  wrap.style.transform = 'translateY(8px) scale(0.97)';
+  setTimeout(() => {
+    cb();
+    wrap.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+    wrap.style.opacity = '1';
+    wrap.style.transform = 'translateY(0) scale(1)';
+    setTimeout(() => { wrap.style.transition = ''; }, 300);
+  }, 180);
+}
+
+// ドット生成
+const dotsEl = document.getElementById('navDots');
+cards.forEach((_,i) => {
+  const d = document.createElement('div');
+  d.className = 'nav-dot' + (i===0?' active':'');
+  d.onclick = () => { current=i; animateCard(renderCard); };
+  dotsEl.appendChild(d);
+});
+
+renderCard();
+</script>
+</body>
+</html>
